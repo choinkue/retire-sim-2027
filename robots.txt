@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://choinkue.github.io/retire-sim-2027/sitemap.xml

@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>2027 퇴직 후 건강보험·국민연금 통합 계산기 | 피부양자·임의계속·지역 비교</title>
+<meta name="description" content="2027년 요율(장기요양 0.9994%, 국민연금 10%)로 퇴직 후 피부양자·임의계속가입·지역가입자 건강보험료와 60세 이후 국민연금 임의계속가입 비용을 한 번에 비교합니다. 입력값은 서버로 전송되지 않습니다.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="2027 퇴직 후 건강보험·국민연금 통합 시뮬레이터">
+<meta property="og:description" content="퇴직 후 매달 얼마를 내게 될까? 건강보험 3가지 방법과 국민연금 임의계속가입을 5년 현금흐름으로 비교합니다.">
+<!-- site-url -->
+<link rel="canonical" href="https://choinkue.github.io/retire-sim-2027/">
+<meta property="og:url" content="https://choinkue.github.io/retire-sim-2027/">
+<meta property="og:image" content="https://choinkue.github.io/retire-sim-2027/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /site-url -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"2027년 장기요양보험료율은 얼마인가요?","acceptedAnswer":{"@type":"Answer","text":"소득 대비 0.9994%이고, 건강보험료에 곱하는 비율로는 13.90%입니다. 2026년은 0.9448%(13.14%)였습니다. 건강보험료율은 7.19%로 2026년과 같습니다."}},
+{"@type":"Question","name":"임의계속가입은 언제까지 신청해야 하나요?","acceptedAnswer":{"@type":"Answer","text":"지역가입자가 된 뒤 처음 고지받은 지역보험료의 납부기한에서 2개월이 지나기 전까지입니다. 퇴직 전 18개월 동안 직장가입자 기간이 통산 1년 이상이어야 하고, 최대 36개월 유지됩니다."}},
+{"@type":"Question","name":"피부양자가 되려면 어떤 기준을 충족해야 하나요?","acceptedAnswer":{"@type":"Answer","text":"직장가입자인 가족이 있어야 하고 연 소득이 2,000만 원 이하여야 합니다. 재산세 과세표준이 5억 4천만 원 이하이거나, 5억 4천만 원 초과 9억 원 이하라면 연 소득이 1,000만 원 이하여야 합니다. 사업소득과 부부 소득 요건 등 추가 조건이 있습니다."}},
+{"@type":"Question","name":"60세 이후 국민연금 임의계속가입 보험료는 누가 내나요?","acceptedAnswer":{"@type":"Answer","text":"전액 본인이 냅니다. 보험료율은 2026년 9.5%, 2027년 10%이며 해마다 0.5%p씩 올라 2033년 13%가 됩니다."}},
+{"@type":"Question","name":"입력한 소득과 재산 정보가 저장되나요?","acceptedAnswer":{"@type":"Answer","text":"아니요. 계산은 이용자의 브라우저 안에서만 이루어지며 서버로 보내거나 저장하지 않습니다."}}
+]}
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230d5c63'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>2027 퇴직 후<br class="m"> 건강보험·국민연금<br class="m"> 통합 시뮬레이터</h1>
+    <p>퇴직하면 매달 얼마를 내게 되는지, 어떤 방법이 가장 적게 드는지 한 번에 확인하세요.</p>
+    <p class="gov">이 사이트는 <strong>정부 기관이나 공단이 아닙니다.</strong> 결과는 참고값이며 실제 고지액과 다를 수 있습니다. 입력한 내용은 어디에도 전송·저장되지 않습니다.</p>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <form id="form" class="inputs" novalidate>
+    <p id="example-note" class="note">지금은 <strong>예시 값</strong>으로 계산한 결과입니다. 내 정보로 바꿔 입력하세요. <a class="only-m" href="#results">예시 결과 먼저 보기</a></p>
+
+    <fieldset>
+      <legend>1. 퇴직 정보</legend>
+      <label>생년월일<input type="date" name="birth" value="1967-03-15" min="1940-01-01" max="2010-12-31"></label>
+      <label>퇴직(예정)일<input type="date" name="retire" value="2027-03-31" min="2025-01-01" max="2040-12-31"></label>
+      <label>퇴직 전 12개월 평균 보수월액 <em>만원</em><input type="number" inputmode="numeric" name="avgWage" value="450" min="0"></label>
+      <label class="check"><input type="checkbox" name="volEligible" checked>퇴직 전 18개월 중 직장가입 기간이 1년 이상</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. 퇴직 후 본인의 연 소득</legend>
+      <p class="hint">1년 합계를 만원 단위로 입력합니다. 퇴직금은 넣지 않습니다.</p>
+      <label>공적연금(국민·공무원연금 등) <em>만원/년</em><input type="number" inputmode="numeric" name="pensionIncome" value="0" min="0"></label>
+      <label>근로소득 <em>만원/년</em><input type="number" inputmode="numeric" name="earned" value="0" min="0"></label>
+      <label>사업·임대소득(필요경비 뺀 금액) <em>만원/년</em><input type="number" inputmode="numeric" name="business" value="0" min="0"></label>
+      <label>이자·배당소득 <em>만원/년</em><input type="number" inputmode="numeric" name="interest" value="0" min="0"></label>
+      <label>기타소득 <em>만원/년</em><input type="number" inputmode="numeric" name="other" value="0" min="0"></label>
+      <label class="check"><input type="checkbox" name="bizReg">사업자등록이 되어 있음</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. 본인 재산</legend>
+      <label>재산세 과세표준 합계 <em>만원</em><input type="number" inputmode="numeric" name="taxBase" value="30000" min="0"></label>
+      <p class="hint">시세나 공시가격이 아니라 재산세 고지서의 <strong>과세표준</strong>입니다. 3억 원은 30000입니다.</p>
+      <label class="check"><input type="checkbox" name="ownsHome" checked>주택을 가지고 있음</label>
+      <div data-show="rent" hidden>
+        <label>전세·월세 보증금 <em>만원</em><input type="number" inputmode="numeric" name="deposit" value="0" min="0"></label>
+        <label>월세 <em>만원/월</em><input type="number" inputmode="numeric" name="monthlyRent" value="0" min="0"></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>4. 가족</legend>
+      <label>배우자
+        <select name="spouse">
+          <option value="none">없음</option>
+          <option value="employee">있음 · 직장가입자</option>
+          <option value="other">있음 · 직장가입자 아님</option>
+        </select>
+      </label>
+      <div data-show="spouse" hidden>
+        <label>배우자 공적연금 <em>만원/년</em><input type="number" inputmode="numeric" name="spPension" value="0" min="0"></label>
+        <label>배우자 그 밖의 소득 <em>만원/년</em><input type="number" inputmode="numeric" name="spOther" value="0" min="0"></label>
+        <label>배우자 재산세 과세표준 <em>만원</em><input type="number" inputmode="numeric" name="spTax" value="0" min="0"></label>
+      </div>
+      <label class="check"><input type="checkbox" name="child">직장에 다니는 자녀 등 나를 피부양자로 올릴 가족이 있음</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>5. 국민연금</legend>
+      <label>지금까지(60세까지) 가입기간 <em>개월</em><input type="number" inputmode="numeric" name="months" value="300" min="0" max="600"></label>
+      <p class="hint">10년은 120개월입니다. 국민연금공단 '내 연금 알아보기'에서 확인할 수 있습니다.</p>
+      <label class="check"><input type="checkbox" name="npIncome">60세 이후에도 일해서 소득이 있음</label>
+      <label>신고할 기준소득월액 <em>만원</em><input type="number" inputmode="decimal" name="npBase" value="101.3" min="0" step="0.1"></label>
+      <p class="hint" id="base-hint"></p>
+      <label>통합 현금흐름에 국민연금을
+        <select name="npMode">
+          <option value="auto">자동 (10년이 모자랄 때만 채우는 만큼)</option>
+          <option value="need">10년 채울 때까지만 넣기</option>
+          <option value="full">65세까지 계속 넣기</option>
+          <option value="none">넣지 않기</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" name="npBlocked">노령연금을 이미 받고 있거나, 60세 도달로 반환일시금을 받았음</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>6. 신청 기한 확인</legend>
+      <label>첫 지역보험료 고지서의 납부기한 (받은 경우)<input type="date" name="firstDue"></label>
+    </fieldset>
+    <a class="jump" href="#results">결과 보기</a>
+  </form>
+
+  <div id="results" class="results" aria-live="polite">
+    <p id="error" class="warn" hidden></p>
+    <noscript><p class="warn">계산하려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript>
+    <section id="summary"></section>
+    <section id="health"></section>
+    <div id="slot-middle"></div>
+    <section id="pension"></section>
+    <section id="flow"></section>
+    <section id="deadline"></section>
+    <div id="slot-bottom"></div>
+  </div>
+</main>
+
+<section class="wrap faq">
+  <h2>자주 묻는 질문</h2>
+  <details><summary>2027년 장기요양보험료율은 얼마인가요?</summary><p>소득 대비 0.9994%이고, 건강보험료에 곱하는 비율로는 13.90%입니다. 2026년은 0.9448%(13.14%)였습니다. 건강보험료율은 7.19%로 2026년과 같습니다.</p></details>
+  <details><summary>임의계속가입은 언제까지 신청해야 하나요?</summary><p>지역가입자가 된 뒤 처음 고지받은 지역보험료의 납부기한에서 2개월이 지나기 전까지입니다. 퇴직 전 18개월 동안 직장가입자 기간이 통산 1년 이상이어야 하고, 최대 36개월 유지됩니다.</p></details>
+  <details><summary>피부양자가 되려면 어떤 기준을 충족해야 하나요?</summary><p>직장가입자인 가족이 있어야 하고 연 소득이 2,000만 원 이하여야 합니다. 재산세 과세표준이 5억 4천만 원 이하이거나, 5억 4천만 원 초과 9억 원 이하라면 연 소득이 1,000만 원 이하여야 합니다. 사업소득과 부부 소득 요건 등 추가 조건이 있습니다.</p></details>
+  <details><summary>60세 이후 국민연금 임의계속가입 보험료는 누가 내나요?</summary><p>전액 본인이 냅니다. 보험료율은 2026년 9.5%, 2027년 10%이며 해마다 0.5%p씩 올라 2033년 13%가 됩니다.</p></details>
+  <details><summary>입력한 소득과 재산 정보가 저장되나요?</summary><p>아니요. 계산은 이용자의 브라우저 안에서만 이루어지며 서버로 보내거나 저장하지 않습니다.</p></details>
+</section>
+
+<footer class="wrap foot">
+  <h2>계산 기준과 아직 확정되지 않은 것</h2>
+  <ul>
+    <li>건강보험료율 7.19%, 장기요양 0.9994%(2027), 국민연금 10%(2027)를 적용합니다. 2028년 이후 건강보험·장기요양 요율은 정해지지 않아 2027년 값을 그대로 씁니다.</li>
+    <li><strong>확인되지 않은 것:</strong> 2027년 지역보험료 하한·상한(2026년 값 20,160원·4,591,740원 적용), 임의계속가입 장기요양보험료의 산정 기준(경감 후 금액으로 계산), 2027년 4월 이후의 국민연금 중위수, 2027년 7월 이후의 기준소득월액 상·하한.</li>
+    <li><strong>원문 재확인 전인 적용 규칙:</strong> 이자·배당 합계 1,000만 원 이하 제외, 월세의 보증금 환산(월세×40) 후 30% 평가, 피부양자 90일 이내 신고 시 소급.</li>
+    <li>반영하지 않은 것: 주택담보대출 공제, 각종 감면·경감(고령·장애·농어촌 등), 소득·재산 자료 반영 시차, 형제자매 피부양자, 주택임대소득 특례, 물가·소득 변동.</li>
+    <li>정확한 금액은 국민건강보험공단 1577-1000, 국민연금공단 1355에서 확인하세요.</li>
+  </ul>
+  <p class="links">
+    <a href="https://www.nhis.or.kr" rel="noopener noreferrer" target="_blank">국민건강보험공단</a>
+    <a href="https://www.nps.or.kr" rel="noopener noreferrer" target="_blank">국민연금공단</a>
+    <a href="https://www.law.go.kr" rel="noopener noreferrer" target="_blank">국가법령정보센터</a>
+  </p>
+</footer>
+
+<script src="js/config.js"></script>
+<script src="js/rates.js"></script>
+<script src="js/calc.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
