@@ -143,6 +143,28 @@ test('요약 문장: 핵심 금액과 안내 포함', () => {
   assert.match(s, /정부·공단 자료가 아닙니다/);
 });
 
+test('가족·지인에게 보내기 문구: 제목·요약·주소를 나눠 담고, 공유 본문에는 주소를 중복해서 넣지 않음', () => {
+  const o = { combo: '지역가입자 + 국민연금 추가 납부 없음', first: 164110, y1: 1969320, y3: 5907960, y5: 9846600,
+    vol: 184250, reg: 164110, dependent: false, deadlines: [], url: 'https://choinkue.github.io/retire-sim-2027/' };
+  const d = T.shareData(o);
+  assert.equal(d.title, '2027 퇴직 후 건강보험·국민연금 계산 결과');
+  assert.equal(d.url, 'https://choinkue.github.io/retire-sim-2027/');
+  assert.match(d.text, /가장 적게 드는 조합: 지역가입자/);
+  assert.match(d.text, /첫 달: 164,110원/);
+  assert.ok(!d.text.includes(d.url), '공유 본문에 주소가 또 들어가면 안 됨');
+  const m = T.shareMessage(o);
+  assert.equal(m, d.text + '\n\n' + d.url);
+  assert.equal(T.shareData(Object.assign({}, o, { url: '' })).url, '');
+  assert.ok(!T.shareMessage(Object.assign({}, o, { url: '' })).includes('https://'));
+});
+
+test('공유·상호 이동 스타일: 알약형(999px·50%) 없이 기존 모서리 값만 사용', () => {
+  const css = read('assets/styles.css');
+  assert.doesNotMatch(css, /border-radius:\s*(?:999\d*px|50%)/);
+  assert.match(css, /\.btn\{[^}]*border-radius:6px/);
+  assert.match(css, /\.cross-card\{[^}]*border-radius:8px/);
+});
+
 test('손익분기: 지급 개시 연령, 누적액은 기존 계산과 일치', () => {
   assert.deepEqual([1956, 1960, 1964, 1967, 1969].map(G.startAge), [61, 62, 63, 64, 65]);
   const s = C.pensionSchedule({ birth: '1967-03-15', retire: '2027-03-31', base: 1013000, hasIncome: false });

@@ -4,3 +4,6 @@ screenshots/*-first.png
 screenshots/*-features.png
 screenshots/*-saved-banner.png
 screenshots/*-read-large.png
+
+# 로컬 테스트용 playwright 설치
+node_modules

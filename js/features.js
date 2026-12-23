@@ -165,30 +165,59 @@
     say('캘린더 파일을 내려받았습니다(' + list.length + '건, 7일 전 알림). 파일을 열어 일정에 추가하세요.');
     track('ics_download');
   }
-  function copySummary() {
+  function summaryInput() {
     var res = last.res, p = premiums(last.input), link = document.querySelector('link[rel=canonical]');
-    var text = T.summaryText({ combo: comboText(), first: res.best.first.total, y1: res.best.y1.total, y3: res.best.y3.total,
+    return { combo: comboText(), first: res.best.first.total, y1: res.best.y1.total, y3: res.best.y3.total,
       y5: res.best.y5.total, vol: p.vol, reg: p.reg, dependent: res.dependent.eligible,
-      deadlines: visibleDeadlines(last.input).filter(function (d) { return d.dday >= 0; }), url: link && link.href });
+      deadlines: visibleDeadlines(last.input).filter(function (d) { return d.dday >= 0; }),
+      url: (link && link.href) || 'https://choinkue.github.io/retire-sim-2027/' };
+  }
+  /* 클립보드가 안 되면 글상자(#copy-fallback)를 선택해 예전 방식으로 복사합니다. */
+  function copyText(text, onDone, onFail) {
     var box = $('copy-fallback');
-    var done = function () { box.hidden = true; say('결과 요약을 복사했습니다. 메신저에 붙여넣으세요.'); track('copy_summary'); };
-    /* 대체 동작: 글상자를 선택해 예전 방식으로 복사하고, 그것도 안 되면 직접 복사하도록 남깁니다. */
     var fallback = function () {
       box.value = text; box.hidden = false; box.focus(); box.select();
       var ok = false;
       try { ok = document.execCommand('copy'); } catch (e) { /* 지원 안 함 */ }
-      if (ok) done(); else say('자동 복사가 안 됩니다. 아래 글을 길게 눌러(또는 Ctrl+C) 복사하세요.');
+      if (ok) onDone(); else onFail();
     };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(onDone, fallback);
     else fallback();
+  }
+  function copySummary() {
+    var text = T.summaryText(summaryInput());
+    var done = function () { $('copy-fallback').hidden = true; say('결과 요약을 복사했습니다. 메신저에 붙여넣으세요.'); track('copy_summary'); };
+    copyText(text, done, function () { say('자동 복사가 안 됩니다. 아래 글을 길게 눌러(또는 Ctrl+C) 복사하세요.'); });
+  }
+  /* 가족·지인에게 보내기: 모바일은 시스템 공유창(Web Share API)을 열고,
+   * 지원하지 않는 브라우저(PC 등)에서는 요약+주소를 클립보드로 복사합니다. */
+  function shareSummary() {
+    var o = summaryInput(), data = T.shareData(o);
+    var doneCopy = function () { $('copy-fallback').hidden = true; say('요약과 주소를 복사했습니다. 메신저에 붙여넣으세요.'); };
+    var failCopy = function () { say('자동 복사가 안 됩니다. 아래 글을 길게 눌러(또는 Ctrl+C) 복사하세요.'); };
+    var copyFallback = function () { copyText(T.shareMessage(o), doneCopy, failCopy); };
+    if (typeof navigator.share !== 'function') { copyFallback(); return; }
+    var pending;
+    try { pending = navigator.share({ title: data.title, text: data.text, url: data.url }); }
+    catch (e) { copyFallback(); return; }
+    if (!pending || typeof pending.then !== 'function') { copyFallback(); return; }
+    pending.then(
+      function () { $('copy-fallback').hidden = true; say('가족·지인에게 보낼 내용을 공유했습니다.'); },
+      function (err) {
+        if (err && err.name === 'AbortError') return; // 사용자가 공유창을 닫음
+        copyFallback();
+      }
+    );
   }
 
   /* ---------- 초기화 ---------- */
   if (cfg.compare && store) baseline = T.loadSnapshot(store);
   $('ics-btn').hidden = !cfg.ics;
   $('copy-btn').hidden = !cfg.copySummary;
+  $('share-btn').hidden = !cfg.copySummary;
   $('ics-btn').addEventListener('click', downloadIcs);
   $('copy-btn').addEventListener('click', copySummary);
+  $('share-btn').addEventListener('click', shareSummary);
   $('clear-btn').addEventListener('click', function () {
     if (store) T.clearAll(store);
     form.reset(); expected.value = '';

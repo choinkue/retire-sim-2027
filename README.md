@@ -15,7 +15,7 @@
 | `js/config.js` | 광고·제휴·분석·편의 기능 플래그(기본 꺼짐) |
 | `js/analytics.js` | UTM 귀속, 방문 횟수, 이벤트 전송 |
 | `js/charts.js` | 자체 SVG 차트(외부 코드 없음, `js/CHARTS-NOTICE.md`) |
-| `js/retention.js`, `js/features.js` | 저장·비교·.ics·요약의 로직과 화면 연결 |
+| `js/retention.js`, `js/features.js` | 저장·비교·.ics·요약·가족·지인에게 보내기(Web Share API, 미지원 시 클립보드 복사)의 로직과 화면 연결 |
 | `js/readmode.js` | 글자 크기 3단계 |
 | `tools/enable-analytics.js` | 분석 켜기/끄기(설정과 CSP 함께 변경) |
 | `tools/set-site-url.js` | 배포 주소 반영(canonical, og:url, og:image, sitemap, robots) |
@@ -45,7 +45,7 @@ E2E에는 Playwright와 Chromium이 필요합니다.
 | `autosave` | 입력값 자동 저장·복원, 저장 시각, 지우기 버튼 |
 | `compare` | 같은 기기의 직전 계산과 비교 |
 | `ics` | 남은 신청 기한을 `.ics` 캘린더 파일로 내려받기 |
-| `copySummary` | 결과 요약 복사 |
+| `copySummary` | 결과 요약 복사, 가족·지인에게 보내기(모바일은 시스템 공유창, 미지원 브라우저는 요약+주소 복사) |
 | `readMode` | [기본] / [크게 보기] / [아주 크게·고대비] |
 
 손익분기 곡선의 연금 수령액은 **이용자가 입력한 값**을 씁니다. 지급 개시 연령은 출생연도 기준(1953~56년 61세, 57~60년 62세, 61~64년 63세, 65~68년 64세, 69년 이후 65세)이며, 물가·이자·세금·반환일시금은 반영하지 않습니다.

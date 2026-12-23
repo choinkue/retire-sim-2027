@@ -249,3 +249,86 @@ test('분석을 켜면 UTM 저장·이벤트 발행, 외부가 막혀도 계산�
   assert.ok(errors.every((e) => /Content Security Policy/.test(e)), errors.join('\n')); // CSP를 안 바꾸면 전송이 차단됨
   await context.close();
 });
+
+/* ---------- 가족·지인에게 보내기 + 상호 이동 ---------- */
+const SHARE_URL = 'https://choinkue.github.io/retire-sim-2027/';
+
+for (const [name, width, height] of [['mobile-390', 390, 844], ['desktop-1440', 1440, 900]]) {
+  test(`${name}: 공유 버튼·상호 이동 카드가 보이고 가로 넘침 없음`, async () => {
+    const { context, page, errors } = await featurePage(width, height);
+    assert.equal(await page.isVisible('#share-btn'), true);
+    assert.equal(await page.locator('#share-btn').innerText(), '가족·지인에게 보내기');
+    await page.locator('#share-btn').scrollIntoViewIfNeeded();
+    const card = page.locator('.cross-card');
+    await card.scrollIntoViewIfNeeded();
+    assert.equal(await card.isVisible(), true);
+    assert.equal(await card.getAttribute('href'), 'https://choinkue.github.io/calculator-hub/');
+    assert.equal(await card.getAttribute('target'), '_blank');
+    assert.match(await card.getAttribute('rel'), /\bnoopener\b/);
+    assert.match(await card.getAttribute('rel'), /\bnoreferrer\b/);
+    assert.match(await card.innerText(), /연봉·세금·연금·대출 계산기 모음 보기/);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+    assert.equal(await page.getByTestId('first-month').innerText(), '164,110원'); // 계산 결과는 그대로
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+}
+
+test('공유: 미지원 환경(PC 등)에서는 요약+주소를 복사하고 "복사했습니다"를 보여 준다', async () => {
+  const { context, page, errors, external } = await featurePage(390, 844);
+  assert.equal(await page.evaluate(() => typeof navigator.share), 'undefined', '이 환경은 Web Share API 미지원이라 복사 폴백을 탄다');
+  await page.click('#share-btn');
+  await page.waitForFunction(() => /복사했습니다/.test(document.getElementById('tool-msg').textContent));
+  const clip = await page.evaluate(() => navigator.clipboard.readText());
+  assert.match(clip, /\[2027 퇴직 후 건강보험·국민연금 계산 결과\]/);
+  assert.match(clip, /가장 적게 드는 조합: 건강보험 지역가입자/);
+  assert.match(clip, /퇴직 후 첫 달: 164,110원/);
+  assert.ok(clip.endsWith('\n\n' + SHARE_URL), clip.slice(-80));
+  assert.ok(!(await page.isVisible('#copy-fallback')), '복사되면 대체 글상자는 숨김');
+  assert.deepEqual(external, []);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('공유: navigator.share 가 있으면 요약·주소를 시스템 공유창으로 넘긴다(복사 안 함)', async () => {
+  const { context, page, errors, external } = await featurePage(390, 844);
+  await page.evaluate(() => {
+    window.__shared = null;
+    Object.defineProperty(navigator, 'share', { configurable: true, value: (data) => { window.__shared = data; return Promise.resolve(); } });
+    return navigator.clipboard.writeText('__sentinel__');
+  });
+  await page.click('#share-btn');
+  await page.waitForFunction(() => window.__shared !== null);
+  const shared = await page.evaluate(() => window.__shared);
+  assert.equal(shared.title, '2027 퇴직 후 건강보험·국민연금 계산 결과');
+  assert.equal(shared.url, SHARE_URL);
+  assert.match(shared.text, /가장 적게 드는 조합: 건강보험 지역가입자/);
+  assert.match(shared.text, /퇴직 후 첫 달: 164,110원/);
+  assert.ok(!shared.text.includes(SHARE_URL), '주소는 url 필드로 따로 전달');
+  assert.match(await page.locator('#tool-msg').innerText(), /공유했습니다/);
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), '__sentinel__', '공유 성공 시 클립보드를 건드리지 않음');
+  assert.deepEqual(external, []);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('공유: 사용자가 취소하면 아무것도 하지 않고, 다른 오류면 복사로 대체', async () => {
+  const { context, page, errors } = await featurePage(390, 844);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'share', { configurable: true, value: () => Promise.reject(Object.assign(new Error('cancel'), { name: 'AbortError' })) });
+    return navigator.clipboard.writeText('__sentinel__');
+  });
+  await page.click('#share-btn');
+  await page.clock.runFor(50);
+  assert.equal(await page.locator('#tool-msg').innerText(), '');
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), '__sentinel__');
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'share', { configurable: true, value: () => Promise.reject(new Error('not allowed')) });
+  });
+  await page.click('#share-btn');
+  await page.waitForFunction(() => /복사했습니다/.test(document.getElementById('tool-msg').textContent));
+  const clip = await page.evaluate(() => navigator.clipboard.readText());
+  assert.ok(clip.endsWith(SHARE_URL));
+  assert.deepEqual(errors, []);
+  await context.close();
+});
