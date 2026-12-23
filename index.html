@@ -25,23 +25,27 @@
 {"@type":"Question","name":"임의계속가입은 언제까지 신청해야 하나요?","acceptedAnswer":{"@type":"Answer","text":"지역가입자가 된 뒤 처음 고지받은 지역보험료의 납부기한에서 2개월이 지나기 전까지입니다. 퇴직 전 18개월 동안 직장가입자 기간이 통산 1년 이상이어야 하고, 최대 36개월 유지됩니다."}},
 {"@type":"Question","name":"피부양자가 되려면 어떤 기준을 충족해야 하나요?","acceptedAnswer":{"@type":"Answer","text":"직장가입자인 가족이 있어야 하고 연 소득이 2,000만 원 이하여야 합니다. 재산세 과세표준이 5억 4천만 원 이하이거나, 5억 4천만 원 초과 9억 원 이하라면 연 소득이 1,000만 원 이하여야 합니다. 사업소득과 부부 소득 요건 등 추가 조건이 있습니다."}},
 {"@type":"Question","name":"60세 이후 국민연금 임의계속가입 보험료는 누가 내나요?","acceptedAnswer":{"@type":"Answer","text":"전액 본인이 냅니다. 보험료율은 2026년 9.5%, 2027년 10%이며 해마다 0.5%p씩 올라 2033년 13%가 됩니다."}},
-{"@type":"Question","name":"입력한 소득과 재산 정보가 저장되나요?","acceptedAnswer":{"@type":"Answer","text":"아니요. 계산은 이용자의 브라우저 안에서만 이루어지며 서버로 보내거나 저장하지 않습니다."}}
+{"@type":"Question","name":"입력한 소득과 재산 정보가 저장되나요?","acceptedAnswer":{"@type":"Answer","text":"계산은 이용자의 브라우저 안에서만 이루어지며 입력값을 서버로 보내지 않습니다. 저장 기능이 켜진 경우에만 이 기기의 브라우저에 저장되고, 지우기 버튼으로 삭제할 수 있습니다."}}
 ]}
 </script>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230d5c63'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230f2942'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/styles.css">
+<script src="js/config.js"></script>
+<script src="js/readmode.js"></script>
 </head>
 <body>
 <header class="top">
   <div class="wrap">
+    <div id="readmode" class="readmode" role="group" aria-label="글자 크기" hidden></div>
     <h1>2027 퇴직 후<br class="m"> 건강보험·국민연금<br class="m"> 통합 시뮬레이터</h1>
     <p>퇴직하면 매달 얼마를 내게 되는지, 어떤 방법이 가장 적게 드는지 한 번에 확인하세요.</p>
-    <p class="gov">이 사이트는 <strong>정부 기관이나 공단이 아닙니다.</strong> 결과는 참고값이며 실제 고지액과 다를 수 있습니다. 입력한 내용은 어디에도 전송·저장되지 않습니다.</p>
+    <p class="gov">이 사이트는 <strong>정부 기관이나 공단이 아닙니다.</strong> 결과는 참고값이며 실제 고지액과 다를 수 있습니다. <span id="privacy">입력한 내용은 어디에도 전송·저장되지 않습니다.</span></p>
   </div>
 </header>
 
 <main class="wrap layout">
   <form id="form" class="inputs" novalidate>
+    <div id="save-bar" class="save-bar" hidden><p id="save-text" role="status"></p><button type="button" id="clear-btn">저장된 값 지우기</button></div>
     <p id="example-note" class="note">지금은 <strong>예시 값</strong>으로 계산한 결과입니다. 내 정보로 바꿔 입력하세요. <a class="only-m" href="#results">예시 결과 먼저 보기</a></p>
 
     <fieldset>
@@ -120,9 +124,37 @@
     <p id="error" class="warn" hidden></p>
     <noscript><p class="warn">계산하려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript>
     <section id="summary"></section>
+    <section id="compare" hidden></section>
+    <section id="tools" hidden>
+      <h2>결과 챙겨 두기</h2>
+      <div class="actions">
+        <button type="button" class="btn" id="ics-btn" hidden>신청 마감일 캘린더 받기(.ics)</button>
+        <button type="button" class="btn secondary" id="copy-btn" hidden>결과 요약 복사</button>
+      </div>
+      <p id="tool-msg" class="sub" role="status"></p>
+      <textarea id="copy-fallback" rows="10" readonly aria-label="결과 요약" hidden></textarea>
+    </section>
+    <section id="chart-health" hidden>
+      <h2>한눈에 보는 건보료 비교</h2>
+      <p class="sub">2027년 월 보험료(장기요양 포함). 임의계속가입은 최대 36개월입니다.</p>
+      <div id="health-bars"></div>
+    </section>
     <section id="health"></section>
     <div id="slot-middle"></div>
     <section id="pension"></section>
+    <section id="chart-pension" hidden>
+      <h2>국민연금, 낸 돈은 언제 돌려받을까</h2>
+      <h3>해마다 오르는 월 보험료(만원)</h3>
+      <div id="np-stairs"></div>
+      <h3>누적 납부액과 예상 수령액</h3>
+      <p id="np-basis" class="sub"></p>
+      <label for="np-expected">이 납부로 받게 되는 월 연금액 <em>만원/월</em></label>
+      <input type="number" inputmode="decimal" id="np-expected" min="0" step="0.1" placeholder="예: 30">
+      <p class="hint">이 계산기는 연금액을 추정하지 않습니다. 국민연금공단 '내 연금 알아보기'에서 확인해 넣으세요. 10년을 채우는 경우에는 예상 연금액 전부, 더 늘리는 경우에는 늘어나는 금액만 넣습니다.</p>
+      <p id="np-result" class="result-line" role="status"></p>
+      <div id="np-line"></div>
+      <p class="sub">물가 상승, 이자, 세금, 반환일시금은 반영하지 않은 단순 누적입니다.</p>
+    </section>
     <section id="flow"></section>
     <section id="deadline"></section>
     <div id="slot-bottom"></div>
@@ -135,7 +167,7 @@
   <details><summary>임의계속가입은 언제까지 신청해야 하나요?</summary><p>지역가입자가 된 뒤 처음 고지받은 지역보험료의 납부기한에서 2개월이 지나기 전까지입니다. 퇴직 전 18개월 동안 직장가입자 기간이 통산 1년 이상이어야 하고, 최대 36개월 유지됩니다.</p></details>
   <details><summary>피부양자가 되려면 어떤 기준을 충족해야 하나요?</summary><p>직장가입자인 가족이 있어야 하고 연 소득이 2,000만 원 이하여야 합니다. 재산세 과세표준이 5억 4천만 원 이하이거나, 5억 4천만 원 초과 9억 원 이하라면 연 소득이 1,000만 원 이하여야 합니다. 사업소득과 부부 소득 요건 등 추가 조건이 있습니다.</p></details>
   <details><summary>60세 이후 국민연금 임의계속가입 보험료는 누가 내나요?</summary><p>전액 본인이 냅니다. 보험료율은 2026년 9.5%, 2027년 10%이며 해마다 0.5%p씩 올라 2033년 13%가 됩니다.</p></details>
-  <details><summary>입력한 소득과 재산 정보가 저장되나요?</summary><p>아니요. 계산은 이용자의 브라우저 안에서만 이루어지며 서버로 보내거나 저장하지 않습니다.</p></details>
+  <details><summary>입력한 소득과 재산 정보가 저장되나요?</summary><p>계산은 이용자의 브라우저 안에서만 이루어지며 입력값을 서버로 보내지 않습니다. 저장 기능이 켜진 경우에만 이 기기의 브라우저에 저장되고, 지우기 버튼으로 삭제할 수 있습니다.</p></details>
 </section>
 
 <footer class="wrap foot">
@@ -154,9 +186,12 @@
   </p>
 </footer>
 
-<script src="js/config.js"></script>
 <script src="js/rates.js"></script>
 <script src="js/calc.js"></script>
+<script src="js/analytics.js"></script>
+<script src="js/retention.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/features.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
