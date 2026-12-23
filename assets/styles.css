@@ -92,6 +92,14 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outl
 .actions{display:flex;flex-wrap:wrap;gap:10px}
 .btn{flex:1 1 15rem;background:var(--navy);color:#fff}
 .btn.secondary{background:var(--card);color:var(--navy)}
+.btn.share{background:var(--accent);border-color:var(--accent);color:#fff}
+/* 하단 상호 이동 카드(계산기 허브) — 직각에 가까운 8px 모서리, 알약형 아님 */
+.cross-link{margin:16px 0 0}
+.cross-card{display:block;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--navy);border-radius:8px;padding:14px 16px;text-decoration:none;color:var(--ink)}
+.cross-card:hover,.cross-card:focus-visible{border-color:var(--navy)}
+.cross-kicker{display:block;font-size:.85rem;font-weight:700;color:var(--sub)}
+.cross-card strong{display:block;font-size:1.15rem;line-height:1.4;color:var(--navy);margin:2px 0}
+.cross-desc{display:block;font-size:.95rem;color:var(--sub)}
 #compare{border-left:6px solid var(--accent)}
 .diffs{list-style:none;margin:0;padding:0}
 .diffs li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;padding:8px 0;border-top:1px solid var(--line)}
@@ -133,6 +141,7 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outl
 html[data-read=large]{font-size:18px;--tap:52px}
 html[data-read=xl]{font-size:20px;--tap:56px;--navy:#001a33;--navy-2:#001a33;--ink:#000;--sub:#1a1a1a;--line:#3d3d3d;--line-strong:#000;--bg:#fff;--paper-2:#fff;--accent:#8a2500;--accent-bright:#ffd23f;--soft:#fff1c2;--mute-bar:#4a4a4a;--warn:#6e2a00;--down:#0d4527}
 html[data-read=xl] :is(fieldset,.results section,.save-bar,input,select){border-color:#000}
+html[data-read=xl] .cross-card{border-color:#000}
 html[data-read=xl] :focus-visible{outline-width:4px}
 html[data-read=large] .totals,html[data-read=xl] .totals{grid-template-columns:repeat(auto-fit,minmax(9rem,1fr))}
 html[data-read=xl] .todo li{flex-wrap:wrap}

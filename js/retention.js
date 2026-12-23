@@ -94,9 +94,20 @@
     return lines.join('\n');
   }
 
+  /* 가족·지인에게 보내기(Web Share API·클립보드 복사)에 쓰는 값. text 에는 주소 줄을 넣지 않고 url 을 따로 둡니다. */
+  var SHARE_TITLE = '2027 퇴직 후 건강보험·국민연금 계산 결과';
+  function shareData(o) {
+    return { title: SHARE_TITLE, text: summaryText(Object.assign({}, o, { url: '' })), url: o.url || '' };
+  }
+  /* 공유를 지원하지 않는 브라우저에서 복사할 문장: 요약 + 빈 줄 + 주소 */
+  function shareMessage(o) {
+    var d = shareData(o);
+    return d.text + (d.url ? '\n\n' + d.url : '');
+  }
+
   var api = { INPUT_KEY: INPUT_KEY, SNAP_KEY: SNAP_KEY, saveInputs: saveInputs, loadInputs: loadInputs,
     saveSnapshot: saveSnapshot, loadSnapshot: loadSnapshot, clearAll: clearAll, compare: compare,
-    buildIcs: buildIcs, summaryText: summaryText };
+    buildIcs: buildIcs, summaryText: summaryText, shareData: shareData, shareMessage: shareMessage };
   root.SIM_RETENTION = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
