@@ -16,9 +16,9 @@ function memory() {
 }
 const DAY = 86400000, T0 = Date.UTC(2026, 11, 23);
 
-test('설정 기본값: 새 기능은 모두 꺼짐', () => {
+test('설정 기본값: UX·차트 기능 6종만 켜짐, 분석은 꺼짐', () => {
   assert.deepEqual(config.analytics, { enabled: false, provider: '', cloudflareToken: '', ga4MeasurementId: '' });
-  assert.ok(Object.values(config.features).every((v) => v === false));
+  assert.deepEqual(config.features, { charts: true, autosave: true, compare: true, ics: true, copySummary: true, readMode: true });
 });
 
 test('UTM 파싱: 소스 필수, 소문자화, 위험한 글자 제거', () => {

@@ -76,7 +76,10 @@ for (const [name, width, height] of [['mobile-390', 390, 844], ['desktop-1440', 
     assert.equal(requests.length, loaded, '입력 후 네트워크 요청이 없어야 함');
     assert.ok(requests.every((r) => r.url().startsWith(base) && r.method() === 'GET'));
     assert.equal(await page.locator('.ad, .affiliate, ins, iframe').count(), 0);
-    assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length + document.cookie.length), 0);
+    // 기능 6종이 켜져 있어도 저장은 이 기기의 입력값·비교 스냅샷뿐이고 쿠키·세션 저장은 없습니다
+    const stored = await page.evaluate(() => Object.keys(localStorage).sort());
+    assert.ok(stored.every((k) => ['retire-sim:v1:inputs', 'retire-sim:v1:snapshot'].includes(k)), stored.join(', '));
+    assert.equal(await page.evaluate(() => sessionStorage.length + document.cookie.length), 0);
     assert.deepEqual(errors, []);
     await page.close();
   });
@@ -119,6 +122,7 @@ test('제휴 플래그: 켜고 실제 링크가 있을 때만 표시', async () 
 
 /* ---------- 선택 기능 ---------- */
 const ALL_ON = 'Object.keys(SIM_CONFIG.features).forEach(function(k){SIM_CONFIG.features[k]=true});';
+const ALL_OFF = 'Object.keys(SIM_CONFIG.features).forEach(function(k){SIM_CONFIG.features[k]=false});';
 const CONFIG = fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8');
 
 async function featurePage(width, height, patch = ALL_ON, url = '') {
@@ -135,8 +139,8 @@ async function featurePage(width, height, patch = ALL_ON, url = '') {
   return { context, page, errors, external };
 }
 
-test('기본 설정: 새 기능 화면·저장·외부 요청 없음', async () => {
-  const { context, page, external, errors } = await featurePage(390, 844, '', '?utm_source=youtube');
+test('기능 6종을 끄면: 새 기능 화면·저장·외부 요청 없음', async () => {
+  const { context, page, external, errors } = await featurePage(390, 844, ALL_OFF, '?utm_source=youtube');
   await page.fill('[name=avgWage]', '300');
   for (const sel of ['#chart-health', '#chart-pension', '#tools', '#compare', '#save-bar', '#readmode']) {
     assert.ok(!(await page.isVisible(sel)), sel);

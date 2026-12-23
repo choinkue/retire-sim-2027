@@ -1,4 +1,4 @@
-/* 운영 설정. 기본값은 전부 꺼짐입니다. 값 하나를 바꾸면 해당 기능만 켜집니다. */
+/* 운영 설정. 값 하나를 바꾸면 해당 기능만 켜지거나 꺼집니다. 분석·광고·제휴는 기본 꺼짐입니다. */
 (function (root) {
   var config = {
     ads: {
@@ -19,12 +19,12 @@
       ga4MeasurementId: ''        // 'G-…' 값. 방문 + 계산·다운로드·복사 이벤트
     },
     features: {
-      charts: false,              // 건보료 비교 막대, 국민연금 손익분기 차트
-      autosave: false,            // 입력값 자동 저장·복원
-      compare: false,             // 이전 계산과 비교 배너
-      ics: false,                 // 신청 마감일 캘린더(.ics) 다운로드
-      copySummary: false,         // 결과 요약 복사
-      readMode: false             // [기본]/[크게 보기]/[아주 크게·고대비]
+      charts: true,               // 건보료 비교 막대, 국민연금 손익분기 차트
+      autosave: true,             // 입력값 자동 저장·복원
+      compare: true,              // 이전 계산과 비교 배너
+      ics: true,                  // 신청 마감일 캘린더(.ics) 다운로드
+      copySummary: true,          // 결과 요약 복사
+      readMode: true              // [기본]/[크게 보기]/[아주 크게·고대비]
     }
   };
   root.SIM_CONFIG = config;
