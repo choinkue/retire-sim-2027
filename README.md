@@ -1,6 +1,6 @@
 # 2027 퇴직 후 건강보험·국민연금 통합 시뮬레이터
 
-빌드 과정과 외부 라이브러리가 없는 정적 웹앱입니다. 계산은 브라우저 안에서만 하며 입력값을 보내거나 저장하지 않습니다.
+빌드 과정과 외부 라이브러리가 없는 정적 웹앱입니다. 계산은 브라우저 안에서만 하며 입력값을 서버로 보내지 않습니다. 저장 기능(기본 꺼짐)을 켜면 이용자 기기의 localStorage에만 저장합니다.
 
 ## 파일
 
@@ -12,10 +12,15 @@
 | `js/rates.js` | 요율·기준값·재산 60등급 점수표. **해가 바뀌면 여기를 수정** |
 | `js/calc.js` | 계산식 |
 | `js/app.js` | 입력·결과 화면 |
-| `js/config.js` | 광고·제휴 플래그(기본 꺼짐) |
+| `js/config.js` | 광고·제휴·분석·편의 기능 플래그(기본 꺼짐) |
+| `js/analytics.js` | UTM 귀속, 방문 횟수, 이벤트 전송 |
+| `js/charts.js` | 자체 SVG 차트(외부 코드 없음, `js/CHARTS-NOTICE.md`) |
+| `js/retention.js`, `js/features.js` | 저장·비교·.ics·요약의 로직과 화면 연결 |
+| `js/readmode.js` | 글자 크기 3단계 |
+| `tools/enable-analytics.js` | 분석 켜기/끄기(설정과 CSP 함께 변경) |
 | `tools/set-site-url.js` | 배포 주소 반영(canonical, og:url, og:image, sitemap, robots) |
 | `tools/make-og.js` | `og.png` 다시 만들기 |
-| `tests/calc.test.js`, `tests/e2e.test.js` | 단위·E2E 테스트 |
+| `tests/calc.test.js`, `tests/features.test.js`, `tests/e2e.test.js` | 단위·E2E 테스트 |
 | `screenshots/` | 390px·1440px 확인 화면(배포에 필요 없음) |
 
 ## 테스트
@@ -29,6 +34,52 @@ npm run test:e2e
 ```
 
 E2E에는 Playwright와 Chromium이 필요합니다.
+
+## 편의 기능 켜기
+
+`js/config.js`의 `features`에서 원하는 항목을 `false` → `true`로 바꿉니다. 한 줄이 기능 하나입니다.
+
+| 키 | 켜지는 것 |
+|---|---|
+| `charts` | 건보료 3종 비교 막대, 국민연금 월 보험료 계단·손익분기 곡선 |
+| `autosave` | 입력값 자동 저장·복원, 저장 시각, 지우기 버튼 |
+| `compare` | 같은 기기의 직전 계산과 비교 |
+| `ics` | 남은 신청 기한을 `.ics` 캘린더 파일로 내려받기 |
+| `copySummary` | 결과 요약 복사 |
+| `readMode` | [기본] / [크게 보기] / [아주 크게·고대비] |
+
+손익분기 곡선의 연금 수령액은 **이용자가 입력한 값**을 씁니다. 지급 개시 연령은 출생연도 기준(1953~56년 61세, 57~60년 62세, 61~64년 63세, 65~68년 64세, 69년 이후 65세)이며, 물가·이자·세금·반환일시금은 반영하지 않습니다.
+
+## 분석 켜기
+
+기본 상태에서는 외부 요청이 0건입니다. 외부 전송에는 설정값 **과** CSP 변경이 모두 필요하며, 아래 명령이 둘을 함께 바꿉니다.
+
+```bash
+node tools/enable-analytics.js ga4 G-XXXXXXXXXX
+```
+
+```bash
+node tools/enable-analytics.js cloudflare 32자리토큰
+```
+
+```bash
+node tools/enable-analytics.js off
+```
+
+직접 고친다면 `js/config.js`의 `analytics`에 값을 넣고, `index.html`의 CSP에 아래를 추가합니다.
+
+| 도구 | script-src | connect-src | img-src |
+|---|---|---|---|
+| Cloudflare | `https://static.cloudflareinsights.com` | `https://cloudflareinsights.com` | 없음 |
+| GA4 | `https://www.googletagmanager.com` | `https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com` | `https://*.google-analytics.com https://*.googletagmanager.com` |
+
+`connect-src`는 `'none'`을 지우고 도메인만 적습니다. 설정값만 넣고 CSP를 그대로 두면 브라우저가 전송을 차단합니다(계산은 정상).
+
+- **이벤트:** `calculate_complete`, `ics_download`, `copy_summary`는 **GA4로만** 보냅니다. Cloudflare Web Analytics는 커스텀 이벤트를 지원하지 않아 방문 통계만 남습니다.
+- **UTM:** `?utm_source=youtube&utm_medium=shorts&utm_campaign=retire1` 형식입니다. `threads`, `community` 등 원하는 값을 씁니다. 첫 유입·마지막 유입·방문 횟수를 `localStorage`(`retire-sim:v1:attribution`)에 기록하고 GA4 이벤트에 함께 싣습니다. 30분 안의 새로고침은 같은 방문으로 셉니다.
+- **보내지 않는 것:** 생년월일, 소득, 재산, 계산 금액.
+- **전송 없이 기록만:** `analytics.enabled: true`.
+- **켜기 전에:** GA4는 쿠키를 씁니다. 개인정보처리방침과 안내 문구를 추가하세요.
 
 ## 출처와 확인 수준 (2026-12-22 기준)
 

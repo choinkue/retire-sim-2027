@@ -2,7 +2,7 @@
   "name": "retire-sim-2027",
   "private": true,
   "scripts": {
-    "test": "node --test tests/calc.test.js",
+    "test": "node --test tests/calc.test.js tests/features.test.js",
     "test:e2e": "node --test tests/e2e.test.js"
   }
 }

@@ -214,6 +214,10 @@
   }
 
   var ids = ['summary', 'health', 'pension', 'flow', 'deadline'];
+  /* 선택 기능(features.js)의 오류가 계산 화면을 막지 않게 합니다. */
+  function hook(name, a, b) {
+    try { window.SIM_FEATURES[name](a, b); } catch (e) { if (window.console) console.warn(e); }
+  }
   function update() {
     var f = form.elements;
     form.querySelector('[data-show="rent"]').hidden = f.ownsHome.checked;
@@ -225,16 +229,18 @@
     $('error').hidden = !err;
     $('error').textContent = err;
     ids.forEach(function (i) { $(i).hidden = !!err; });
-    if (err) return;
+    if (err) { hook('onResult', null); return; }
     var res = C.cashflow(input);
     var open = document.querySelector('.monthly') && document.querySelector('.monthly').open;
     renderSummary(res, input); renderHealth(res, input); renderPension(res, input); renderFlow(res); renderDeadlines(input);
     if (open) document.querySelector('.monthly').open = true;
+    hook('onResult', res, input);
   }
 
   form.addEventListener('submit', function (e) { e.preventDefault(); });
-  form.addEventListener('input', function () { $('example-note').hidden = true; update(); });
-  form.addEventListener('change', update);
+  form.addEventListener('input', function () { $('example-note').hidden = true; hook('onUserInput'); update(); hook('save'); });
+  form.addEventListener('change', function (e) { update(); if (e.isTrusted) hook('save'); });
+  hook('restore');
   update();
   renderMonetization();
 })();
