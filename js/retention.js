@@ -89,6 +89,7 @@
       lines.push('', '신청 기한');
       o.deadlines.forEach(function (d) { lines.push('- ' + d.title + ': ' + d.date + ' 까지'); });
     }
+    if (o.note) lines.push('', o.note);
     lines.push('', '참고값이며 실제 고지액과 다를 수 있습니다. 정부·공단 자료가 아닙니다.');
     if (o.url) lines.push(o.url);
     return lines.join('\n');

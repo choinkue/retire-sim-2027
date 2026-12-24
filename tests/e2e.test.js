@@ -34,6 +34,7 @@ for (const [name, width, height] of [['mobile-390', 390, 844], ['desktop-1440', 
     page.on('request', (r) => requests.push(r));
     await page.clock.setFixedTime(new Date('2026-12-22T09:00:00'));
     await page.goto(base);
+    await page.click('#tab-full');
     const text = (id) => page.getByTestId(id).innerText();
     const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
@@ -125,7 +126,7 @@ const ALL_ON = 'Object.keys(SIM_CONFIG.features).forEach(function(k){SIM_CONFIG.
 const ALL_OFF = 'Object.keys(SIM_CONFIG.features).forEach(function(k){SIM_CONFIG.features[k]=false});';
 const CONFIG = fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8');
 
-async function featurePage(width, height, patch = ALL_ON, url = '') {
+async function featurePage(width, height, patch = ALL_ON, url = '', quick = false) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, acceptDownloads: true,
     permissions: ['clipboard-read', 'clipboard-write'] });
   await context.route('**/js/config.js', (r) => r.fulfill({ contentType: 'text/javascript', body: CONFIG + patch }));
@@ -136,6 +137,7 @@ async function featurePage(width, height, patch = ALL_ON, url = '') {
   page.on('request', (r) => { if (!r.url().startsWith(base) && !r.url().startsWith('blob:')) external.push(r.url()); });
   await page.clock.install({ time: new Date('2026-12-23T09:00:00') });
   await page.goto(base + url);
+  if (!quick) await page.click('#tab-full');
   return { context, page, errors, external };
 }
 
@@ -330,5 +332,92 @@ test('공유: 사용자가 취소하면 아무것도 하지 않고, 다른 오�
   const clip = await page.evaluate(() => navigator.clipboard.readText());
   assert.ok(clip.endsWith(SHARE_URL));
   assert.deepEqual(errors, []);
+  await context.close();
+});
+
+/* ---------- 30초 대충 계산 ---------- */
+test('mobile-390: 30초 모드가 기본이고 결론이 첫 화면에 크게 보인다', async () => {
+  const { context, page, errors, external } = await featurePage(390, 664, '', '', true);
+  const verdict = page.getByTestId('verdict');
+  const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  assert.equal(await page.getAttribute('#tab-quick', 'aria-selected'), 'true');
+  assert.equal(await page.isVisible('[name=avgWage]'), false);
+  assert.match(await verdict.innerText(), /가장 적게 내는 방법:\s*지역가입자 · 월 12\.9만 원/);
+  const box = await verdict.boundingBox();
+  assert.ok(box.y + box.height <= 664, '스크롤 없이 보여야 함: ' + (box.y + box.height));
+  assert.ok(await verdict.locator('strong').evaluate((el) => parseFloat(getComputedStyle(el).fontSize)) >= 24);
+  assert.equal(await page.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize)), 18);
+  assert.match(await page.getByTestId('q-tax').innerText(), /과세표준 20,700만 원/);
+  for (const sel of ['#pension', '#flow', '#deadline', '#ics-btn', '#chart-pension']) assert.ok(!(await page.isVisible(sel)), sel);
+  assert.equal(await page.locator('#health-bars li').count(), 3);
+  assert.equal(await overflow(), 0);
+  const amount = await verdict.locator('.nw').evaluate((el) => el.getClientRects().length);
+  assert.equal(amount, 1, '금액이 줄바꿈되면 안 됨');
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await page.screenshot({ path: 'screenshots/mobile-390-quick-first.png' });
+  await page.setViewportSize({ width: 390, height: 1750 });
+  await page.screenshot({ path: 'screenshots/mobile-390-quick-input.png' });
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.setViewportSize({ width: 390, height: 664 });
+
+  await page.selectOption('[name=qSpouse]', 'employee');
+  assert.match(await verdict.innerText(), /피부양자 · 월 0원/);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await page.screenshot({ path: 'screenshots/mobile-390-quick-result.png' });
+  await page.locator('#chart-health').evaluate((el) => el.scrollIntoView({ behavior: 'instant', block: 'start' }));
+  await page.screenshot({ path: 'screenshots/mobile-390-quick-compare.png' });
+  await page.click('#share-btn');
+  await page.waitForFunction(() => /복사했습니다/.test(document.getElementById('tool-msg').textContent));
+  const clip = await page.evaluate(() => navigator.clipboard.readText());
+  assert.match(clip, /30초 대충 계산/);
+  assert.doesNotMatch(clip, /신청 기한/);
+
+  await page.fill('[name=qWage]', '');
+  assert.match(await page.locator('#verdict').innerText(), /월급을 입력/);
+  await page.fill('[name=qWage]', '600');
+
+  // 고지서 탭: 전체 입력 노출, 기존 값 유지
+  await page.click('#tab-full');
+  assert.equal(await page.getAttribute('#tab-full', 'aria-selected'), 'true');
+  assert.equal(await page.inputValue('[name=avgWage]'), '450');
+  assert.equal(await page.getByTestId('first-month').innerText(), '164,110원');
+  assert.ok(await page.isVisible('#ics-btn'));
+  assert.ok(!(await page.isVisible('#compare')), '모드가 다르면 비교하지 않음');
+  await page.fill('[name=taxBase]', '31000');
+  assert.equal(await overflow(), 0);
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.screenshot({ path: 'screenshots/mobile-390-full-mode.png' });
+  await page.press('#tab-full', 'ArrowLeft');
+  assert.equal(await page.inputValue('[name=qWage]'), '600');
+
+  // 재방문: 마지막 탭과 값 복원
+  await page.reload();
+  assert.equal(await page.getAttribute('#tab-quick', 'aria-selected'), 'true');
+  assert.equal(await page.inputValue('[name=qWage]'), '600');
+  assert.equal(await page.inputValue('[name=qSpouse]'), 'employee');
+
+  // 아주 크게·고대비에서도 넘치지 않음
+  await page.getByRole('button', { name: '아주 크게·고대비' }).click();
+  await page.clock.runFor(200);
+  assert.equal(await overflow(), 0);
+  assert.deepEqual(external, []);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('예전 저장값(모드 없음)은 고지서 탭으로 복원한다', async () => {
+  const { context, page, errors } = await featurePage(390, 844, '', '', true);
+  await page.evaluate(() => localStorage.setItem('retire-sim:v1:inputs', JSON.stringify({ v: 1, savedAt: 0, values: { avgWage: '250' } })));
+  await page.reload();
+  assert.equal(await page.getAttribute('#tab-full', 'aria-selected'), 'true');
+  assert.equal(await page.inputValue('[name=avgWage]'), '250');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('차트를 끄면 30초 모드는 비교 칸을 대신 보여 준다', async () => {
+  const { context, page } = await featurePage(390, 844, ALL_OFF, '', true);
+  assert.ok(await page.isVisible('#health'));
+  assert.ok(await page.isVisible('#tab-quick'));
   await context.close();
 });
