@@ -25,7 +25,7 @@
 {"@type":"Question","name":"임의계속가입은 언제까지 신청해야 하나요?","acceptedAnswer":{"@type":"Answer","text":"지역가입자가 된 뒤 처음 고지받은 지역보험료의 납부기한에서 2개월이 지나기 전까지입니다. 퇴직 전 18개월 동안 직장가입자 기간이 통산 1년 이상이어야 하고, 최대 36개월 유지됩니다."}},
 {"@type":"Question","name":"피부양자가 되려면 어떤 기준을 충족해야 하나요?","acceptedAnswer":{"@type":"Answer","text":"직장가입자인 가족이 있어야 하고 연 소득이 2,000만 원 이하여야 합니다. 재산세 과세표준이 5억 4천만 원 이하이거나, 5억 4천만 원 초과 9억 원 이하라면 연 소득이 1,000만 원 이하여야 합니다. 사업소득과 부부 소득 요건 등 추가 조건이 있습니다."}},
 {"@type":"Question","name":"60세 이후 국민연금 임의계속가입 보험료는 누가 내나요?","acceptedAnswer":{"@type":"Answer","text":"전액 본인이 냅니다. 보험료율은 2026년 9.5%, 2027년 10%이며 해마다 0.5%p씩 올라 2033년 13%가 됩니다."}},
-{"@type":"Question","name":"입력한 소득과 재산 정보가 저장되나요?","acceptedAnswer":{"@type":"Answer","text":"계산은 이용자의 브라우저 안에서만 이루어지며 입력값을 서버로 보내지 않습니다. 저장 기능이 켜진 경우에만 이 기기의 브라우저에 저장되고, 지우기 버튼으로 삭제할 수 있습니다."}}
+{"@type":"Question","name":"입력한 소득과 재산 정보가 저장되나요?","acceptedAnswer":{"@type":"Answer","text":"계산은 브라우저 안에서만 이루어집니다. 입력한 내용은 서버로 전송되지 않습니다. 자동 저장이 켜진 경우에만 이 기기의 브라우저 안에만 저장됩니다. 저장된 값은 '저장된 값 지우기' 버튼으로 삭제할 수 있습니다."}}
 ]}
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230f2942'/%3E%3C/svg%3E">
@@ -38,27 +38,82 @@
   <div class="wrap">
     <div id="readmode" class="readmode" role="group" aria-label="글자 크기" hidden></div>
     <h1>2027 퇴직 후<br class="m"> 건강보험·국민연금<br class="m"> 통합 시뮬레이터</h1>
-    <p>퇴직하면 매달 얼마를 내게 되는지, 어떤 방법이 가장 적게 드는지 한 번에 확인하세요.</p>
-    <p class="gov">이 사이트는 <strong>정부 기관이나 공단이 아닙니다.</strong> 결과는 참고값이며 실제 고지액과 다를 수 있습니다. <span id="privacy">입력한 내용은 어디에도 전송·저장되지 않습니다.</span></p>
+    <p class="intro">퇴직하면 매달 얼마를 내게 되는지, 어떤 방법이 가장 적게 드는지 한 번에 확인하세요.</p>
+    <p class="gov">이 사이트는 <strong>정부 기관이나 공단이 아닙니다.</strong> 결과는 참고값이며 실제 고지액과 다를 수 있습니다. <span id="privacy">입력한 내용은 서버로 전송되지 않습니다. 자동 저장이 켜진 경우에만 이 기기의 브라우저 안에만 저장됩니다.</span></p>
   </div>
 </header>
 
 <main class="wrap layout">
-  <form id="form" class="inputs" novalidate>
-    <div id="save-bar" class="save-bar" hidden><p id="save-text" role="status"></p><button type="button" id="clear-btn">저장된 값 지우기</button></div>
-    <p id="example-note" class="note">지금은 <strong>예시 값</strong>으로 계산한 결과입니다. 내 정보로 바꿔 입력하세요. <a class="only-m" href="#results">예시 결과 먼저 보기</a></p>
+  <div class="tabs" role="tablist" aria-label="계산 방식">
+    <button type="button" role="tab" id="tab-quick" data-mode="quick" aria-controls="panel-quick" aria-selected="true">30초 대충 계산</button>
+    <button type="button" role="tab" id="tab-full" data-mode="full" aria-controls="panel-full" aria-selected="false" tabindex="-1">고지서로 정확히 계산</button>
+  </div>
+  <div id="verdict" class="verdict" role="status" hidden></div>
 
+  <form id="form" class="inputs" novalidate>
+    <input type="hidden" name="mode" value="quick">
+    <div id="save-bar" class="save-bar" hidden><p id="save-text" role="status"></p><button type="button" id="clear-btn">저장된 값 지우기</button></div>
+    <p id="example-note" class="note">지금은 <strong>예시 값</strong>으로 계산한 결과입니다. 내 정보로 바꿔 입력하세요. </p>
+
+    <div id="panel-quick" role="tabpanel" aria-labelledby="tab-quick">
+      <fieldset class="quick">
+        <legend>4칸만 넣으세요</legend>
+        <label>① 퇴직 전 월급 <em>만원</em><input type="number" inputmode="numeric" name="qWage" value="450" min="0" aria-describedby="q-wage-help"></label>
+        <p class="hint" id="q-wage-help">세전 월급(상여 포함 월평균). 예: 450</p>
+        <label>② 집 시세 대략 <em>만원</em><input type="number" inputmode="numeric" name="qHouse" value="50000" min="0" aria-describedby="q-house-help q-house-out"></label>
+        <p class="hint" id="q-house-help">예: 50000 = 5억 원. 집이 없으면 0.</p>
+        <div class="convert" id="q-house-out">
+          <p id="q-tax" data-testid="q-tax"></p>
+          <p><strong>정확한 금액은 고지서의 과세표준으로 확인</strong>하세요.</p>
+          <p class="hint">간이 환산: 시세 × 69%(아파트 공시가격 현실화율) × 60%(주택 공정시장가액비율) = 시세의 약 41%. 1세대 1주택은 실제 과세표준이 더 작을 수 있습니다.</p>
+        </div>
+        <label>③ 배우자
+          <select name="qSpouse">
+            <option value="none">없음</option>
+            <option value="employee">있음 · 직장가입자</option>
+            <option value="other">있음 · 직장가입자 아님</option>
+          </select>
+        </label>
+        <p class="hint">직장가입자 = 회사를 통해 건강보험에 든 사람</p>
+        <label>④ 예상 연금·재산
+          <select name="qPension">
+            <option value="0">연금 없음 (재산은 ②의 집만)</option>
+            <option value="50">연금 월 50만 원</option>
+            <option value="100">연금 월 100만 원</option>
+            <option value="150">연금 월 150만 원</option>
+            <option value="200">연금 월 200만 원 이상</option>
+          </select>
+        </label>
+        <p class="hint">국민연금·공무원연금 등. 퇴직하자마자 받는 금액을 고르세요. 아직 안 받으면 '없음'. '200만 원 이상'은 200만 원으로 계산합니다.</p>
+      </fieldset>
+      <div class="assume">
+        <p><strong>대략 가정</strong>한 값입니다.</p>
+        <ul>
+          <li>1967년생 · 2027년 3월 말 퇴직</li>
+          <li>국민연금 가입 300개월, 직장가입 1년 이상</li>
+          <li>퇴직 후 다른 소득 없음</li>
+          <li>집은 본인 명의, 배우자 소득·재산 0원</li>
+          <li>나를 피부양자로 올릴 자녀 없음</li>
+        </ul>
+      </div>
+      <a class="jump" href="#results">비교 결과 보기</a>
+    </div>
+
+    <div id="panel-full" role="tabpanel" aria-labelledby="tab-full" hidden>
+    <p class="hint">재산세 고지서를 옆에 두고 입력하세요. 30초 계산에 넣은 값은 이 칸에 옮겨지지 않습니다.</p>
     <fieldset>
       <legend>1. 퇴직 정보</legend>
       <label>생년월일<input type="date" name="birth" value="1967-03-15" min="1940-01-01" max="2010-12-31"></label>
       <label>퇴직(예정)일<input type="date" name="retire" value="2027-03-31" min="2025-01-01" max="2040-12-31"></label>
       <label>퇴직 전 12개월 평균 보수월액 <em>만원</em><input type="number" inputmode="numeric" name="avgWage" value="450" min="0"></label>
+      <p class="hint">보수월액 = 세전 월급(상여 포함 월평균)</p>
       <label class="check"><input type="checkbox" name="volEligible" checked>퇴직 전 18개월 중 직장가입 기간이 1년 이상</label>
     </fieldset>
 
     <fieldset>
       <legend>2. 퇴직 후 본인의 연 소득</legend>
       <p class="hint">1년 합계를 만원 단위로 입력합니다. 퇴직금은 넣지 않습니다.</p>
+      <p class="hint">공적연금 = 국민연금·공무원연금 등. 월 100만 원이면 1200.</p>
       <label>공적연금(국민·공무원연금 등) <em>만원/년</em><input type="number" inputmode="numeric" name="pensionIncome" value="0" min="0"></label>
       <label>근로소득 <em>만원/년</em><input type="number" inputmode="numeric" name="earned" value="0" min="0"></label>
       <label>사업·임대소득(필요경비 뺀 금액) <em>만원/년</em><input type="number" inputmode="numeric" name="business" value="0" min="0"></label>
@@ -70,7 +125,7 @@
     <fieldset>
       <legend>3. 본인 재산</legend>
       <label>재산세 과세표준 합계 <em>만원</em><input type="number" inputmode="numeric" name="taxBase" value="30000" min="0"></label>
-      <p class="hint">시세나 공시가격이 아니라 재산세 고지서의 <strong>과세표준</strong>입니다. 3억 원은 30000입니다.</p>
+      <p class="hint">과세표준 = 시세의 대략 절반 이하, <strong>재산세 고지서에 적힌 숫자</strong>입니다. 3억 원은 30000입니다.</p>
       <label class="check"><input type="checkbox" name="ownsHome" checked>주택을 가지고 있음</label>
       <div data-show="rent" hidden>
         <label>전세·월세 보증금 <em>만원</em><input type="number" inputmode="numeric" name="deposit" value="0" min="0"></label>
@@ -87,6 +142,7 @@
           <option value="other">있음 · 직장가입자 아님</option>
         </select>
       </label>
+      <p class="hint">직장가입자 = 회사를 통해 건강보험에 든 사람</p>
       <div data-show="spouse" hidden>
         <label>배우자 공적연금 <em>만원/년</em><input type="number" inputmode="numeric" name="spPension" value="0" min="0"></label>
         <label>배우자 그 밖의 소득 <em>만원/년</em><input type="number" inputmode="numeric" name="spOther" value="0" min="0"></label>
@@ -118,12 +174,18 @@
       <label>첫 지역보험료 고지서의 납부기한 (받은 경우)<input type="date" name="firstDue"></label>
     </fieldset>
     <a class="jump" href="#results">결과 보기</a>
+    </div>
   </form>
 
   <div id="results" class="results" aria-live="polite">
     <p id="error" class="warn" hidden></p>
     <noscript><p class="warn">계산하려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript>
     <section id="summary"></section>
+    <section id="chart-health" hidden>
+      <h2>한눈에 보는 건보료 비교</h2>
+      <p class="sub">2027년 월 보험료(장기요양 포함). 임의계속가입은 최대 36개월입니다.</p>
+      <div id="health-bars"></div>
+    </section>
     <section id="compare" hidden></section>
     <section id="tools" hidden>
       <h2>결과 챙겨 두기</h2>
@@ -134,11 +196,6 @@
       </div>
       <p id="tool-msg" class="sub" role="status"></p>
       <textarea id="copy-fallback" rows="10" readonly aria-label="결과 요약" hidden></textarea>
-    </section>
-    <section id="chart-health" hidden>
-      <h2>한눈에 보는 건보료 비교</h2>
-      <p class="sub">2027년 월 보험료(장기요양 포함). 임의계속가입은 최대 36개월입니다.</p>
-      <div id="health-bars"></div>
     </section>
     <section id="health"></section>
     <div id="slot-middle"></div>
@@ -158,6 +215,19 @@
     </section>
     <section id="flow"></section>
     <section id="deadline"></section>
+    <section id="quick-more" hidden>
+      <h2>더 정확히 알고 싶다면</h2>
+      <p>신청 마감일, 국민연금, 5년 표는<br>고지서를 보고 계산하세요.</p>
+      <button type="button" class="btn" id="to-full">고지서로 정확히 계산</button>
+    </section>
+    <section id="terms">
+      <h2>쉬운 용어 풀이</h2>
+      <dl class="terms">
+        <dt>피부양자</dt><dd>직장 다니는 가족에게 올라, 건보료를 내지 않는 사람</dd>
+        <dt>임의계속가입</dt><dd>퇴직 후 최대 3년, 직장 때 내던 수준으로 내는 제도</dd>
+        <dt>지역가입자</dt><dd>직장이 없어, 소득과 재산으로 건보료를 내는 사람</dd>
+      </dl>
+    </section>
     <div id="slot-bottom"></div>
   </div>
 </main>
@@ -168,7 +238,7 @@
   <details><summary>임의계속가입은 언제까지 신청해야 하나요?</summary><p>지역가입자가 된 뒤 처음 고지받은 지역보험료의 납부기한에서 2개월이 지나기 전까지입니다. 퇴직 전 18개월 동안 직장가입자 기간이 통산 1년 이상이어야 하고, 최대 36개월 유지됩니다.</p></details>
   <details><summary>피부양자가 되려면 어떤 기준을 충족해야 하나요?</summary><p>직장가입자인 가족이 있어야 하고 연 소득이 2,000만 원 이하여야 합니다. 재산세 과세표준이 5억 4천만 원 이하이거나, 5억 4천만 원 초과 9억 원 이하라면 연 소득이 1,000만 원 이하여야 합니다. 사업소득과 부부 소득 요건 등 추가 조건이 있습니다.</p></details>
   <details><summary>60세 이후 국민연금 임의계속가입 보험료는 누가 내나요?</summary><p>전액 본인이 냅니다. 보험료율은 2026년 9.5%, 2027년 10%이며 해마다 0.5%p씩 올라 2033년 13%가 됩니다.</p></details>
-  <details><summary>입력한 소득과 재산 정보가 저장되나요?</summary><p>계산은 이용자의 브라우저 안에서만 이루어지며 입력값을 서버로 보내지 않습니다. 저장 기능이 켜진 경우에만 이 기기의 브라우저에 저장되고, 지우기 버튼으로 삭제할 수 있습니다.</p></details>
+  <details><summary>입력한 소득과 재산 정보가 저장되나요?</summary><p>계산은 브라우저 안에서만 이루어집니다. 입력한 내용은 서버로 전송되지 않습니다. 자동 저장이 켜진 경우에만 이 기기의 브라우저 안에만 저장됩니다. 저장된 값은 '저장된 값 지우기' 버튼으로 삭제할 수 있습니다.</p></details>
 </section>
 
 <footer class="wrap foot">
@@ -199,6 +269,7 @@
 <script src="js/analytics.js"></script>
 <script src="js/retention.js"></script>
 <script src="js/charts.js"></script>
+<script src="js/quick.js"></script>
 <script src="js/features.js"></script>
 <script src="js/app.js"></script>
 </body>

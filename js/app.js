@@ -1,5 +1,5 @@
 (function () {
-  var C = window.SIM_CALC, cfg = window.SIM_CONFIG, R = window.SIM_RATES;
+  var C = window.SIM_CALC, cfg = window.SIM_CONFIG, R = window.SIM_RATES, Q = window.SIM_QUICK;
   var form = document.getElementById('form');
   var $ = function (id) { return document.getElementById(id); };
 
@@ -10,6 +10,14 @@
   function todayStr() {
     var d = new Date();
     return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())).toISOString().slice(0, 10);
+  }
+
+  /* 탭(모드)별로 이용자가 값을 넣었는지. features.js도 씁니다. */
+  var touched = window.SIM_TOUCHED = {};
+  function mode() { return form.elements.mode.value === 'full' ? 'full' : 'quick'; }
+  function quickValues() {
+    var f = form.elements, num = function (n) { return Math.max(0, parseFloat(f[n].value) || 0); };
+    return { wage: num('qWage'), house: num('qHouse'), spouse: f.qSpouse.value, pension: num('qPension') };
   }
 
   function read() {
@@ -36,6 +44,11 @@
   }
 
   function validate(input) {
+    if (input.quick) {
+      if (!(input.voluntary.avgWage > 0)) return '① 퇴직 전 월급을 입력해 주세요.';
+      if (form.elements.qHouse.value === '') return '② 집 시세를 입력해 주세요. 집이 없으면 0.';
+      return '';
+    }
     var b = C.parseDate(input.birth), r = C.parseDate(input.retire);
     if (!b) return '생년월일을 입력해 주세요.';
     if (!r) return '퇴직(예정)일을 입력해 주세요.';
@@ -58,6 +71,7 @@
       else out.push('지역보험료가 임의계속가입보다 매달 <strong>' + won(Math.max(0, v.total - g.total)) + '</strong> 적습니다. 임의계속가입을 신청하지 않아도 됩니다.');
     }
     if (!res.dependent.eligible) out.push('피부양자는 어렵습니다: ' + esc(res.dependent.reasons[0]));
+    if (input.quick) return out;
     if (res.pensionMode === 'need') out.push('국민연금은 10년에 모자란 <strong>' + res.pension.rows.length + '개월</strong>만 더 내면 평생 받는 노령연금 자격이 생겨 합산에 넣었습니다.');
     else if (res.pensionMode === 'full') out.push('국민연금은 선택하신 대로 65세까지 내는 것으로 합산했습니다.');
     else if (input.pensionBlocked || res.window.months === 0) out.push('국민연금 임의계속가입 대상이 아니어서 합산에 넣지 않았습니다.');
@@ -70,6 +84,24 @@
     var name = { dependent: '피부양자 등록', voluntary: '건강보험 임의계속가입', regional: '건강보험 지역가입자' }[res.best.key];
     var np = { none: '국민연금 추가 납부 없음', need: '국민연금 10년 채우기', full: '국민연금 65세까지' }[res.pensionMode];
     return name + ' + ' + np;
+  }
+
+  /* 맨 위 결론 한 줄 */
+  function renderVerdict(res, input, err) {
+    var box = $('verdict');
+    box.hidden = false;
+    box.className = 'verdict' + (err ? ' invalid' : '');
+    if (err) { box.innerHTML = '<p>' + esc(err) + '</p>'; return; }
+    var b = res.best;
+    var name = { dependent: '피부양자', voluntary: '임의계속', regional: '지역가입자' }[b.key];
+    var note = { dependent: '참고 판정입니다. 공단 심사로 확정됩니다.', voluntary: '37개월째부터는 지역보험료로 바뀝니다.',
+      regional: '건강보험 + 장기요양, 퇴직 첫 달 기준.' }[b.key];
+    if (b.first.pension) note += ' 국민연금 ' + won(b.first.pension) + '은 따로 냅니다.';
+    var tag = input.quick ? (touched.quick ? '대략 계산' : '예시 값 · 아래 4칸을 바꾸세요')
+      : (touched.full ? '입력한 값 기준' : '예시 값');
+    box.innerHTML = '<p class="v-tag">' + tag + '</p>' +
+      '<p class="v-line" data-testid="verdict"><span>가장 적게 내는 방법: </span><strong>' + name + ' · <span class="nw">' +
+      Q.monthlyText(b.first.health + b.first.ltc) + '</span></strong></p><p class="v-note">' + note + '</p>';
   }
 
   function renderSummary(res, input) {
@@ -93,7 +125,7 @@
     var diff = function (a, b) { var d = a - b; return (d > 0 ? '+' : '') + won(d); };
     var vol = input.voluntaryEligible
       ? '<strong class="num" data-testid="vol-total">' + won(now.v.total) + '</strong><p>건강 ' + won(now.v.health) + ' · 장기요양 ' + won(now.v.ltc) + '</p>' +
-        '<p>보수월액 × 7.19% × 50% 경감. 최대 36개월.' + (now.v.extraPremium ? ' 보수 외 소득 보험료 ' + won(now.v.extraPremium) + ' 포함.' : '') + '</p>' +
+        '<p>세전 월급(보수월액) × 7.19% × 50% 경감. 최대 36개월.' + (now.v.extraPremium ? ' 보수 외 소득 보험료 ' + won(now.v.extraPremium) + ' 포함.' : '') + '</p>' +
         '<p class="caution">주의: 장기요양보험료는 경감 <strong>후</strong> 금액 기준으로 계산했습니다. 경감 전 금액 기준이라면 월 <span data-testid="vol-alt">' + won(now.v.totalBeforeReductionBasis) + '</span>이 됩니다. 신청 전에 공단에서 확인하세요.</p>'
       : '<strong class="num">대상 아님</strong><p>직장가입 1년 이상 요건을 충족해야 합니다.</p>';
     $('health').innerHTML =
@@ -214,6 +246,24 @@
   }
 
   var ids = ['summary', 'health', 'pension', 'flow', 'deadline'];
+  /* 30초 모드에서는 가정값에 크게 좌우되는 항목(국민연금·현금흐름·마감일)을 보여 주지 않습니다. */
+  function applyMode(quick, err) {
+    ['quick', 'full'].forEach(function (m) {
+      var on = (m === 'quick') === quick, tab = $('tab-' + m);
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+      $('panel-' + m).hidden = !on;
+    });
+    ids.forEach(function (i) { $(i).hidden = !!err; });
+    if (quick) {
+      $('pension').hidden = $('flow').hidden = $('deadline').hidden = true;
+      $('health').hidden = !!err || !!cfg.features.charts; // 비교 막대가 꺼져 있으면 비교 칸을 대신 보여 줍니다
+    }
+    form.classList.toggle('is-quick', quick); // 30초 모드에서는 저장 안내를 입력칸 아래로 내립니다
+    $('quick-more').hidden = !quick;
+    $('example-note').hidden = quick || !!touched.full;
+    $('q-tax').textContent = '간이 환산값: 과세표준 ' + Q.taxBaseManwon(quickValues().house).toLocaleString('ko-KR') + '만 원';
+  }
   /* 선택 기능(features.js)의 오류가 계산 화면을 막지 않게 합니다. */
   function hook(name, a, b) {
     try { window.SIM_FEATURES[name](a, b); } catch (e) { if (window.console) console.warn(e); }
@@ -225,21 +275,37 @@
     $('base-hint').textContent = f.npIncome.checked
       ? '41만 원 ~ 659만 원 범위로 적용합니다(2026.7~2027.6).'
       : '소득이 없으면 최소 101.3만 원(2027년 3월까지의 중위수) 이상으로 적용합니다. 상한 659만 원.';
-    var input = read(), err = validate(input);
+    var quick = mode() === 'quick';
+    var input = quick ? Q.buildInput(quickValues()) : read(), err = validate(input);
     $('error').hidden = !err;
     $('error').textContent = err;
-    ids.forEach(function (i) { $(i).hidden = !!err; });
-    if (err) { hook('onResult', null); return; }
+    applyMode(quick, err);
+    if (err) { renderVerdict(null, input, err); hook('onResult', null); return; }
     var res = C.cashflow(input);
     var open = document.querySelector('.monthly') && document.querySelector('.monthly').open;
+    renderVerdict(res, input);
     renderSummary(res, input); renderHealth(res, input); renderPension(res, input); renderFlow(res); renderDeadlines(input);
     if (open) document.querySelector('.monthly').open = true;
     hook('onResult', res, input);
   }
 
   form.addEventListener('submit', function (e) { e.preventDefault(); });
-  form.addEventListener('input', function () { $('example-note').hidden = true; hook('onUserInput'); update(); hook('save'); });
+  form.addEventListener('input', function () { touched[mode()] = true; update(); hook('save'); });
   form.addEventListener('change', function (e) { update(); if (e.isTrusted) hook('save'); });
+  function setMode(m) {
+    form.elements.mode.value = m;
+    update();
+    if (touched.quick || touched.full) hook('save');
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[role=tab]'), function (tab) {
+    tab.addEventListener('click', function () { setMode(tab.getAttribute('data-mode')); });
+    tab.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      var other = tab.id === 'tab-quick' ? 'full' : 'quick';
+      e.preventDefault(); setMode(other); $('tab-' + other).focus();
+    });
+  });
+  $('to-full').addEventListener('click', function () { setMode('full'); $('tab-full').focus(); window.scrollTo(0, 0); });
   hook('restore');
   update();
   renderMonetization();

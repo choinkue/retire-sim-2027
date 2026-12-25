@@ -9,7 +9,6 @@
   try { store = window.localStorage; } catch (e) { /* 저장 불가 환경 */ }
 
   var last = null;          // 마지막 계산 {res, input}
-  var personal = false;     // 예시값이 아닌 이용자 값인지
   var baseline = null;      // 지난 방문의 마지막 계산
   var timer = null, lastSig = '';
 
@@ -36,6 +35,10 @@
   }
   var defaults = formValues();
 
+  /* 지금 탭의 값이 예시값이 아닌 이용자 값인지 */
+  function personal() { return !!(window.SIM_TOUCHED && last && window.SIM_TOUCHED[modeOf(last.input)]); }
+  function modeOf(input) { return input.quick ? 'quick' : 'full'; }
+
   function status(text) {
     $('save-text').textContent = text;
     $('save-bar').hidden = false;
@@ -48,8 +51,12 @@
       var el = k === 'npExpected' ? expected : form.elements[k];
       if (el.type === 'checkbox') el.checked = saved.values[k]; else el.value = saved.values[k];
     });
-    personal = true;
-    $('example-note').hidden = true;
+    // 모드가 없던 예전 저장값은 전체 입력 화면의 값입니다
+    if (saved.values.mode === undefined) form.elements.mode.value = 'full';
+    // 예시값과 다른 값이 있는 탭만 '내 값'으로 표시합니다
+    Object.keys(saved.values).forEach(function (k) {
+      if (k !== 'mode' && saved.values[k] !== defaults[k]) window.SIM_TOUCHED[/^q[A-Z]/.test(k) ? 'quick' : 'full'] = true;
+    });
     status('저장된 값 불러옴 · 저장 시각 ' + when(saved.savedAt));
   }
   function save() {
@@ -74,13 +81,14 @@
   function comboText() { return document.querySelector('#summary .combo').textContent; }
   function snapshot() {
     var res = last.res, p = premiums(last.input);
-    return { savedAt: Date.now(), combo: comboText(), first: res.best.first.total, y1: res.best.y1.total,
+    return { savedAt: Date.now(), mode: modeOf(last.input), combo: comboText(), first: res.best.first.total, y1: res.best.y1.total,
       y5: res.best.y5.total, vol: p.vol, reg: p.reg };
   }
 
   function renderCompare() {
     var box = $('compare');
-    var c = cfg.compare && personal && last ? T.compare(baseline, snapshot()) : null;
+    // 30초 계산과 고지서 계산은 가정이 달라 서로 비교하지 않습니다
+    var c = cfg.compare && personal() && baseline && (baseline.mode || 'full') === modeOf(last.input) ? T.compare(baseline, snapshot()) : null;
     box.hidden = !c;
     if (!c) return;
     var head = '<h2>이전 계산과 비교</h2><p class="sub">이 기기의 직전 계산(' + when(c.savedAt) + ')과 비교합니다.</p>';
@@ -112,7 +120,7 @@
   function renderPensionChart() {
     var sec = $('chart-pension');
     var res = last && last.res, input = last && last.input;
-    sec.hidden = !(cfg.charts && last && !input.pensionBlocked && res.window.months > 0);
+    sec.hidden = !(cfg.charts && last && !input.quick && !input.pensionBlocked && res.window.months > 0);
     if (sec.hidden) return;
     var need = res.shortMonths > 0 && res.shortMonths <= res.window.months;
     var unreachable = res.shortMonths > res.window.months;
@@ -141,11 +149,13 @@
   function onResult(res, input) {
     last = res ? { res: res, input: input } : null;
     $('tools').hidden = !(last && (cfg.ics || cfg.copySummary));
+    // 마감일은 실제 퇴직일이 있어야 하므로 30초 계산에서는 캘린더를 내지 않습니다
+    $('ics-btn').hidden = !cfg.ics || !!(last && last.input.quick);
     renderHealthChart();
     renderPensionChart();
     renderCompare();
     clearTimeout(timer);
-    if (!last || !personal) return;
+    if (!last || !personal()) return;
     if (cfg.compare && store) T.saveSnapshot(store, snapshot());
     // 입력하는 동안의 중간 결과는 세지 않고, 멈춘 뒤의 새 결과만 한 번 셉니다.
     var sig = JSON.stringify(input);
@@ -169,7 +179,8 @@
     var res = last.res, p = premiums(last.input), link = document.querySelector('link[rel=canonical]');
     return { combo: comboText(), first: res.best.first.total, y1: res.best.y1.total, y3: res.best.y3.total,
       y5: res.best.y5.total, vol: p.vol, reg: p.reg, dependent: res.dependent.eligible,
-      deadlines: visibleDeadlines(last.input).filter(function (d) { return d.dday >= 0; }),
+      deadlines: last.input.quick ? [] : visibleDeadlines(last.input).filter(function (d) { return d.dday >= 0; }),
+      note: last.input.quick ? '30초 대충 계산: 1967년생·2027년 3월 말 퇴직 등 가정, 집 시세는 간이 환산한 값입니다.' : '',
       url: (link && link.href) || 'https://choinkue.github.io/retire-sim-2027/' };
   }
   /* 클립보드가 안 되면 글상자(#copy-fallback)를 선택해 예전 방식으로 복사합니다. */
@@ -221,17 +232,16 @@
   $('clear-btn').addEventListener('click', function () {
     if (store) T.clearAll(store);
     form.reset(); expected.value = '';
-    personal = false; baseline = null;
-    $('example-note').hidden = false;
+    window.SIM_TOUCHED.quick = window.SIM_TOUCHED.full = false; baseline = null;
     form.dispatchEvent(new Event('change'));
     status('저장된 값을 지웠습니다.');
   });
   if (cfg.autosave || cfg.compare) {
-    $('privacy').textContent = '입력한 내용은 서버로 전송되지 않으며, 다시 방문할 때를 위해 이 기기의 브라우저에만 저장됩니다.';
+    $('privacy').textContent = '입력한 내용은 서버로 전송되지 않습니다. 자동 저장이 켜진 경우에만 이 기기의 브라우저 안에만 저장됩니다.';
     $('save-bar').hidden = false;
     $('save-text').textContent = '입력하면 이 기기에만 저장합니다. 함께 쓰는 기기라면 사용 후 지워 주세요.';
   }
-  expected.addEventListener('input', function () { personal = true; renderPensionChart(); save(); });
+  expected.addEventListener('input', function () { window.SIM_TOUCHED.full = true; renderPensionChart(); save(); });
   var resizing;
   window.addEventListener('resize', function () {
     clearTimeout(resizing);
@@ -241,7 +251,6 @@
   window.SIM_FEATURES = {
     restore: restore,
     onResult: onResult,
-    onUserInput: function () { personal = true; },
     save: save
   };
 })();

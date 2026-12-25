@@ -1,6 +1,8 @@
 # 2027 퇴직 후 건강보험·국민연금 통합 시뮬레이터
 
-빌드 과정과 외부 라이브러리가 없는 정적 웹앱입니다. 계산은 브라우저 안에서만 하며 입력값을 서버로 보내지 않습니다. 저장 기능(기본 꺼짐)을 켜면 이용자 기기의 localStorage에만 저장합니다.
+빌드 과정과 외부 라이브러리가 없는 정적 웹앱입니다. 계산은 브라우저 안에서만 하며 입력값을 서버로 보내지 않습니다. 자동 저장(기본 켜짐)이 켜진 경우에만 이용자 기기의 localStorage에 저장합니다.
+
+첫 화면은 **30초 대충 계산**(4칸)이고, **고지서로 정확히 계산** 탭에 6단계 전체 입력이 있습니다. 30초 계산의 집 시세 환산은 `시세 × 69% × 60%`(간이 추정, `js/quick.js`)입니다.
 
 ## 파일
 
@@ -12,7 +14,8 @@
 | `js/rates.js` | 요율·기준값·재산 60등급 점수표. **해가 바뀌면 여기를 수정** |
 | `js/calc.js` | 계산식 |
 | `js/app.js` | 입력·결과 화면 |
-| `js/config.js` | 광고·제휴·분석·편의 기능 플래그(기본 꺼짐) |
+| `js/quick.js` | 30초 대충 계산: 4칸 → 계산 입력, 과세표준 간이 환산 |
+| `js/config.js` | 광고·제휴·분석(기본 꺼짐), 편의 기능(기본 켜짐) 플래그 |
 | `js/analytics.js` | UTM 귀속, 방문 횟수, 이벤트 전송 |
 | `js/charts.js` | 자체 SVG 차트(외부 코드 없음, `js/CHARTS-NOTICE.md`) |
 | `js/retention.js`, `js/features.js` | 저장·비교·.ics·요약·가족·지인에게 보내기(Web Share API, 미지원 시 클립보드 복사)의 로직과 화면 연결 |
@@ -20,7 +23,7 @@
 | `tools/enable-analytics.js` | 분석 켜기/끄기(설정과 CSP 함께 변경) |
 | `tools/set-site-url.js` | 배포 주소 반영(canonical, og:url, og:image, sitemap, robots) |
 | `tools/make-og.js` | `og.png` 다시 만들기 |
-| `tests/calc.test.js`, `tests/features.test.js`, `tests/e2e.test.js` | 단위·E2E 테스트 |
+| `tests/calc.test.js`, `tests/features.test.js`, `tests/quick.test.js`, `tests/e2e.test.js` | 단위·E2E 테스트 |
 | `screenshots/` | 390px·1440px 확인 화면(배포에 필요 없음) |
 
 ## 테스트
